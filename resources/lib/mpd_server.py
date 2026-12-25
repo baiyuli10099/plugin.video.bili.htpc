@@ -14,6 +14,7 @@ import xbmc
 
 import const
 import store
+import ui_common
 import util
 
 _NAME_RE = re.compile(r"^/manifest_[A-Za-z0-9_]+\.mpd$")
@@ -25,6 +26,39 @@ class _Handler(BaseHTTPRequestHandler):
 
     def log_message(self, fmt, *args):
         pass
+
+    def _serve_thumb(self, with_body):
+        """封面图代理：/thumb?u=<url>&w=320&h=180
+        用插件自己的请求头下载并缓存到 THUMB_DIR，Kodi 只需访问 127.0.0.1（避免直连 CDN 偶发失败）。"""
+        params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        url = (params.get("u") or [""])[0]
+        if not url.startswith(("http://", "https://")):
+            self.send_error(400)
+            return
+        w = max(64, min(1920, util.to_int((params.get("w") or ["320"])[0], 320)))
+        h = max(64, min(1080, util.to_int((params.get("h") or ["180"])[0], 180)))
+        path = ""
+        try:
+            path = ui_common.cache_thumb(url, w, h, timeout=4)
+        except Exception as e:
+            util.log("thumb proxy failed: %s" % e, xbmc.LOGWARNING)
+        if not path or not os.path.isfile(path):
+            self.send_error(404)
+            return
+        try:
+            with open(path, "rb") as f:
+                data = f.read()
+            ctype = "image/png" if data[:8] == b"\x89PNG\r\n\x1a\n" else "image/jpeg"
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "max-age=86400")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            if with_body:
+                self.wfile.write(data)
+        except Exception:
+            pass
 
     def _serve_live(self, with_body):
         """代理直播 FLV 流（B 站 FLV CDN 需要 Referer/UA 头，Kodi 直连拿不到）。"""
@@ -93,6 +127,9 @@ class _Handler(BaseHTTPRequestHandler):
             return
         if path == "/live.flv":
             self._serve_live(with_body)
+            return
+        if path == "/thumb":
+            self._serve_thumb(with_body)
             return
         if not _NAME_RE.match(path):
             self.send_error(404)

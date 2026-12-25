@@ -178,7 +178,7 @@ class DetailWindow(xbmcgui.WindowXML):
         cover = self.info.get("cover") or ""
         if cover:
             try:
-                local = ui_common.cache_thumb(cover, 480, 270, timeout=3) or cover
+                local = ui_common.local_thumb(cover, 480, 270) or cover
                 self.getControl(110).setImage(local)
             except Exception:
                 pass

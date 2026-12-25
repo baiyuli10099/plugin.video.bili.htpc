@@ -501,12 +501,21 @@ class Client(object):
         return items, cursor
 
     def toview(self, mid=None, pn=1, ps=20):
-        # 实测 /x/v2/history/toview 可用（data.list，含 bvid/cid/pic/owner/stat/progress）；
-        # 旧方案里的 /x/v2/medialist/resource/list 在 ps=50 时返回空列表
+        # 实测 /x/v2/history/toview 可用（data.list + data.count，含 bvid/cid/pic/owner/stat/progress）；
+        # 旧方案里的 /x/v2/medialist/resource/list 在 ps=50 时返回空列表。
+        # 不能只用 len(items) >= ps 判断是否还有下一页：部分页因失效条目会返回 19 条甚至更少，
+        # 会被误判为「已经到底了」；以 data.count 为准（pn*ps < count 表示还有更多）。
         payload = self.request(API_ROOT + "/x/v2/history/toview", params={"pn": pn, "ps": ps})
         data = payload.get("data") or {}
         items = data.get("list") or []
-        return items, len(items) >= ps
+        count = util.to_int(data.get("count"), 0)
+        if not items:
+            has_more = False
+        elif count > 0:
+            has_more = pn * ps < count
+        else:
+            has_more = len(items) >= ps
+        return items, has_more
 
     def follow_list(self, mid, pn=1, ps=20):
         # 实测 /pgc/web/follow/list 返回 -400；/x/space/bangumi/follow/list 可用（需登录）

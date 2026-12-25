@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 import threading
+import urllib.parse
 import urllib.request
 
 import xbmc
@@ -40,7 +41,8 @@ def _download_thumb(url, dest, timeout=4):
     if len(data) < 200:
         return False
     os.makedirs(store.THUMB_DIR, exist_ok=True)
-    tmp = dest + ".tmp"
+    # 每个线程用独立临时文件，避免后台预取与 /thumb 代理同时下载同一张图时互相覆盖
+    tmp = "%s.%d.tmp" % (dest, threading.get_ident())
     with open(tmp, "wb") as f:
         f.write(data)
     try:
@@ -95,17 +97,18 @@ def cache_thumb(url, width=320, height=180, timeout=4):
         return ""
     candidates = _hdslb_variants(url, width, height) if url.startswith("http") else [url]
     for cand in candidates:
-        try:
-            if _download_thumb(cand, dest, timeout=timeout):
-                return dest
-        except Exception:
-            continue
+        for _attempt in range(2):  # 网络偶发断开时重试一次
+            try:
+                if _download_thumb(cand, dest, timeout=timeout):
+                    return dest
+            except Exception:
+                pass
     return ""
 
 
-def prefetch_thumbs(urls, width=320, height=180, workers=8, timeout=1.2):
+def prefetch_thumbs(urls, width=320, height=180, workers=10, timeout=2.0):
     """并发把封面下载到本地缓存；最多等待 timeout 秒（未完成的在后台守护线程里继续）。
-    返回 {url: 本地路径}（只含已就绪的）；调用方对未就绪的回退远程 URL。"""
+    返回 {url: 本地路径}（只含已就绪的）；调用方对未就绪的走本地 /thumb 代理。"""
     unique = []
     seen = set()
     for u in urls or []:
@@ -155,8 +158,23 @@ def prefetch_thumbs(urls, width=320, height=180, workers=8, timeout=1.2):
         return dict(result)
 
 
+def _mpd_port():
+    try:
+        state = store.load_state()
+        port = util.to_int(state.get("mpd_port"), 0)
+        if port > 0:
+            return port
+    except Exception:
+        pass
+    return util.to_int(store.get_int("mpd_port", 54321), 54321) or 54321
+
+
 def local_thumb(cover, width=320, height=180):
-    """优先返回已缓存的本地缩略图路径，否则返回远程（缩放后）URL。"""
+    """优先返回已缓存的本地缩略图路径；否则返回本地 /thumb 代理地址。
+
+    Kodi 直连 B 站图片 CDN 偶发失败（curl error 56），交给 service 的
+    /thumb 代理用插件自己的请求头下载并缓存，Kodi 只访问 127.0.0.1，稳定且快。
+    """
     cover = (cover or "").strip()
     if not cover:
         return ""
@@ -166,6 +184,9 @@ def local_thumb(cover, width=320, height=180):
             return dest
     except OSError:
         pass
+    if cover.startswith("http"):
+        return "http://127.0.0.1:%d/thumb?u=%s&w=%d&h=%d" % (
+            _mpd_port(), urllib.parse.quote(cover, safe=""), width, height)
     return thumb_url(cover, width, height)
 
 
