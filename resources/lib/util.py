@@ -88,6 +88,17 @@ def format_count(n):
     return str(n)
 
 
+def format_datetime(ts):
+    """Unix 时间戳（秒）→ 本地时间 'YYYY-MM-DD HH:MM'；无效返回空串。"""
+    ts = to_int(ts, 0)
+    if ts <= 0:
+        return ""
+    try:
+        return time.strftime("%Y-%m-%d %H:%M", time.localtime(ts))
+    except Exception:
+        return ""
+
+
 _TAG_RE = re.compile(r"<[^>]+>")
 # Estuary 字体缺字形的符号/emoji（会显示成方框），统一去掉
 _UNSUPPORTED_RE = re.compile(

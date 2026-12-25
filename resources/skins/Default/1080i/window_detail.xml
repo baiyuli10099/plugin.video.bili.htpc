@@ -18,13 +18,19 @@
             <font>font30_title</font><align>left</align><aligny>top</aligny><wrapmultiline>true</wrapmultiline>
             <textcolor>FFFFFFFF</textcolor><label></label>
         </control>
-        <control type="label" id="131">
-            <left>400</left><top>152</top><width>1460</width><height>44</height>
-            <font>font14</font><aligny>center</aligny>
-            <textcolor>FFAAAAAA</textcolor><label></label>
+        <!-- 元信息行（播放/弹幕/时长/UP主/发布时间）：整体可点击进入 UP 主主页，
+             背景与窗口同色，平时看起来就是一行普通文字，不是独立按钮 -->
+        <control type="button" id="131">
+            <left>400</left><top>152</top><width>1460</width><height>40</height>
+            <label></label><font>font14</font><align>left</align><aligny>center</aligny>
+            <textcolor>FFAAAAAA</textcolor><focusedcolor>FFFFFFFF</focusedcolor>
+            <texturefocus colordiffuse="FF0F0F16">white.png</texturefocus>
+            <texturenofocus colordiffuse="FF0F0F16">white.png</texturenofocus>
+            <textoffsetx>0</textoffsetx>
+            <onup>131</onup><ondown>201</ondown><onleft>131</onleft><onright>201</onright>
         </control>
         <control type="textbox" id="132">
-            <left>400</left><top>202</top><width>1460</width><height>180</height>
+            <left>400</left><top>196</top><width>1460</width><height>190</height>
             <font>font13</font>
             <textcolor>FFCCCCCC</textcolor>
         </control>
@@ -35,7 +41,7 @@
             <textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor>
             <texturefocus colordiffuse="FF3A7BD5">white.png</texturefocus>
             <texturenofocus colordiffuse="FF23232B">white.png</texturenofocus>
-            <onup>103</onup><ondown>103</ondown><onleft>201</onleft><onright>202</onright>
+            <onup>103</onup><ondown>103</ondown><onleft>131</onleft><onright>202</onright>
         </control>
         <control type="button" id="202">
             <left>632</left><top>400</top><width>260</width><height>64</height>

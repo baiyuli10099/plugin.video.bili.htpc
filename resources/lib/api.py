@@ -473,6 +473,73 @@ class Client(object):
         vlist = ((data.get("list") or {}).get("vlist")) or []
         return vlist, data.get("page") or {}
 
+    def space_dynamic_videos(self, mid, offset=""):
+        """用户空间动态里的投稿视频（DYNAMIC_TYPE_AV），用于补全最新动态视频。"""
+        referer = const.SPACE_REFERER + "%s/dynamic" % mid
+        payload = self.request(
+            API_ROOT + "/x/polymer/web-dynamic/v1/feed/space",
+            params={"host_mid": mid, "offset": offset or "", "timezone_offset": -480,
+                    "platform": "web", "features": "itemOpusStyle"},
+            referer=referer,
+        )
+        data = payload.get("data") or {}
+        items = data.get("items") or []
+        videos = []
+        for it in items:
+            if it.get("type") != "DYNAMIC_TYPE_AV":
+                continue
+            modules = it.get("modules") or {}
+            author = modules.get("module_author") or {}
+            dyn = modules.get("module_dynamic") or {}
+            arch = ((dyn.get("major") or {}).get("archive")) or {}
+            bvid = arch.get("bvid") or ""
+            if not bvid:
+                continue
+            videos.append({
+                "bvid": bvid,
+                "title": arch.get("title") or "",
+                "pic": arch.get("cover") or "",
+                "duration": arch.get("duration_text") or 0,
+                "desc": arch.get("desc") or "",
+                "created": util.to_int(author.get("pub_ts"), 0),
+                "owner": {"name": author.get("name") or "", "mid": util.to_int(author.get("mid"), 0)},
+            })
+        return videos, str(data.get("offset") or ""), bool(data.get("has_more"))
+
+    def user_card(self, mid):
+        payload = self.request(API_ROOT + "/x/web-interface/card", params={"mid": mid})
+        return (payload.get("data") or {}).get("card") or {}
+
+    def user_relation_stat(self, mid):
+        payload = self.request(API_ROOT + "/x/relation/stat", params={"vmid": mid})
+        return payload.get("data") or {}
+
+    def user_upstat(self, mid):
+        referer = const.SPACE_REFERER + "%s/" % mid
+        payload = self.request(API_ROOT + "/x/space/upstat", params={"mid": mid}, referer=referer)
+        return payload.get("data") or {}
+
+    def search_user(self, keyword, page=1, page_size=10):
+        payload = self.request(
+            API_ROOT + "/x/web-interface/wbi/search/type",
+            params={"search_type": "bili_user", "keyword": keyword, "page": page, "page_size": page_size},
+            signed=True,
+        )
+        data = payload.get("data") or {}
+        return data.get("result") or []
+
+    def search_live_room(self, keyword, page=1, page_size=20):
+        payload = self.request(
+            API_ROOT + "/x/web-interface/wbi/search/type",
+            params={"search_type": "live_room", "keyword": keyword, "page": page, "page_size": page_size},
+            signed=True,
+        )
+        data = payload.get("data") or {}
+        result = data.get("result") or []
+        num_pages = util.to_int(data.get("numPages"), 1)
+        num = util.to_int(data.get("numResults"), 0)
+        return result, page < num_pages, num
+
     def fav_folders(self, mid):
         payload = self.request(
             API_ROOT + "/x/v3/fav/folder/created/list-all", params={"up_mid": mid}

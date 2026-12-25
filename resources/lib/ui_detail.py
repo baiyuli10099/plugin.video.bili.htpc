@@ -76,22 +76,29 @@ class DetailWindow(xbmcgui.WindowXML):
     def _fill_video(self, data):
         title = util.clean_text(data.get("title") or self.preset_title)
         cover = util.https_url(data.get("pic") or self.preset_cover)
-        owner = (data.get("owner") or {}).get("name") or ""
+        owner_obj = data.get("owner") or {}
+        owner = owner_obj.get("name") or ""
+        owner_mid = util.to_int(owner_obj.get("mid"), 0)
+        owner_face = util.https_url(owner_obj.get("face") or "")
         stat = data.get("stat") or {}
         duration = util.to_int(data.get("duration"), 0)
         desc = util.clean_text(data.get("desc") or "")
+        pubdate = util.format_datetime(data.get("pubdate") or data.get("ctime"))
         meta_parts = []
-        if owner:
-            meta_parts.append("UP主：%s" % owner)
         if stat.get("view") is not None:
             meta_parts.append("播放：%s" % util.format_count(stat.get("view")))
         if stat.get("danmaku") is not None:
             meta_parts.append("弹幕：%s" % util.format_count(stat.get("danmaku")))
         if duration:
             meta_parts.append("时长：%s" % util.format_duration(duration))
+        if owner:
+            meta_parts.append("UP主：%s" % owner)
+        if pubdate:
+            meta_parts.append("发布时间：%s" % pubdate)
         self.info = {
             "title": title, "cover": cover, "desc": desc,
             "meta": " · ".join(meta_parts), "bvid": self.bvid,
+            "owner": owner, "mid": owner_mid, "face": owner_face,
         }
         pages = data.get("pages") or []
         episodes = []
@@ -140,6 +147,14 @@ class DetailWindow(xbmcgui.WindowXML):
             meta_parts.append(util.clean_text(result.get("season_title")))
         if rating.get("score"):
             meta_parts.append("评分：%s" % rating.get("score"))
+        up_info = result.get("up_info") or {}
+        up_name = up_info.get("uname") or ""
+        if up_name:
+            meta_parts.append("UP主：%s" % up_name)
+        publish = result.get("publish") or {}
+        pub_time = str(publish.get("pub_time") or "").strip()
+        if pub_time:
+            meta_parts.append("发布时间：%s" % pub_time[:16])
         if result.get("new_ep"):
             new_ep = result.get("new_ep") or {}
             if isinstance(new_ep, dict) and new_ep.get("desc"):
@@ -147,6 +162,9 @@ class DetailWindow(xbmcgui.WindowXML):
         self.info = {
             "title": season_title, "cover": season_cover, "desc": desc,
             "meta": " · ".join(meta_parts),
+            "owner": up_info.get("uname") or "",
+            "mid": util.to_int(up_info.get("mid"), 0),
+            "face": util.https_url(up_info.get("avatar") or ""),
         }
         raw_eps = result.get("episodes") or []
         episodes = []
@@ -258,6 +276,8 @@ class DetailWindow(xbmcgui.WindowXML):
         elif controlId == 205:
             store.set_setting("subtitle", not store.get_bool("subtitle", True))
             self._update_buttons()
+        elif controlId == 131:
+            self._open_owner()
         elif controlId == 206:
             self._show_related()
 
@@ -326,6 +346,20 @@ class DetailWindow(xbmcgui.WindowXML):
             store.set_setting("danmaku_backend", values[sel])
             self._update_buttons()
 
+    def _open_owner(self):
+        mid = util.to_int(self.info.get("mid"), 0)
+        if not mid:
+            util.notify("没有 UP 主信息")
+            return
+        name = self.info.get("owner") or ""
+        face = self.info.get("face") or ""
+        # 延迟打开用户主页窗口，避免在按钮点击回调中直接 doModal
+        threading.Timer(0.35, self._open_user_window, args=(mid, name, face)).start()
+
+    def _open_user_window(self, mid, name, face):
+        import ui_user  # 延迟导入，避免与 ui_user 循环依赖
+        ui_user.open_user_home(mid, name=name, face=face)
+
     def _show_related(self):
         if not self.bvid:
             util.notify("当前条目没有相关推荐")
@@ -389,6 +423,7 @@ class DetailWindow(xbmcgui.WindowXML):
             "弹幕：%s（点击切换）" % const.DANMAKU_BACKEND_NAMES.get(backend, "misaka 插件"),
             "字幕：%s（点击切换）" % ("开" if sub else "关"),
             "相关推荐",
+            "UP 主主页",
         ]
         sel = xbmcgui.Dialog().select("播放设置", options)
         if sel < 0:
@@ -407,6 +442,8 @@ class DetailWindow(xbmcgui.WindowXML):
             self._update_buttons()
         elif sel == 5:
             threading.Timer(0.35, self._show_related).start()
+        elif sel == 6:
+            threading.Timer(0.35, self._open_owner).start()
 
 
 def open_detail(mode="video", bvid="", cid=0, ep_id=None, season_id=None, title="", cover=""):

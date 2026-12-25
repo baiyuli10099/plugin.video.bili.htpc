@@ -22,6 +22,7 @@ import store
 import ui_common
 import ui_detail
 import ui_login
+import ui_user
 import util
 
 ACTION_PREVIOUS_MENU = getattr(xbmcgui, "ACTION_PREVIOUS_MENU", 10)
@@ -104,6 +105,21 @@ class MainWindow(xbmcgui.WindowXML):
                 self.getControl(200).controlUp(self.getControl(active_id))
             except Exception:
                 pass
+        self._update_search_hint()
+
+    def _update_search_hint(self):
+        """顶部搜索框在「直播」栏目下只搜索直播间，其余栏目搜索视频。"""
+        if self.section == "live":
+            text = "搜索直播间…" if self.mode == "desktop" else "搜索直播"
+        else:
+            text = "搜索…" if self.mode == "desktop" else "搜索"
+        self._set_label(110, text)
+
+    def _top_search(self):
+        if self.section == "live":
+            self._live_search_input()
+        else:
+            self._search_input()
 
     # ------------------------------------------------------------ events
     def onAction(self, action):
@@ -142,7 +158,7 @@ class MainWindow(xbmcgui.WindowXML):
         elif controlId in NAV_IDS:
             self._switch_section(NAV_IDS[controlId])
         elif controlId == 110:
-            self._search_input()
+            self._top_search()
 
     # ------------------------------------------------------------ navigation
     def _switch_section(self, section, force=False):
@@ -375,20 +391,28 @@ class MainWindow(xbmcgui.WindowXML):
             return
         store.add_search_history(keyword)
         client = api.get_client()
-        suggests = []
-        try:
-            for term in client.suggest(keyword):
-                term = (term or "").strip()
-                if term and term != keyword and term not in suggests:
-                    suggests.append(term)
-                if len(suggests) >= 5:
-                    break
-        except Exception:
-            pass
         items = []
-        for term in suggests:
-            items.append({"kind": "action", "label": "相关搜索：%s" % term,
-                          "label2": "点击搜索", "action": "search:" + term})
+        # 搜索第一个结果：精确匹配的用户主页入口（关键词与 UP 主昵称完全一致时）
+        try:
+            users = client.search_user(keyword)
+        except Exception as e:
+            util.log("search_user failed: %s" % e, xbmc.LOGWARNING)
+            users = []
+        kw_norm = keyword.strip().lower()
+        for u in users:
+            uname = util.clean_text(u.get("uname") or "")
+            mid = util.to_int(u.get("mid"), 0)
+            if uname and mid and uname.strip().lower() == kw_norm:
+                face = util.https_url(u.get("upic") or "")
+                items.append({
+                    "kind": "action",
+                    "label": "用户：%s" % uname,
+                    "label2": "进入主页 · 粉丝 %s · 投稿 %s" % (
+                        util.format_count(u.get("fans")), util.format_count(u.get("videos"))),
+                    "action": "user:%d:%s" % (mid, uname),
+                    "data": {"mid": mid, "name": uname, "face": face},
+                })
+                break
         self.view = {
             "type": "search", "keyword": keyword, "items": items, "page": 0,
             "has_more": True, "total": 0,
@@ -400,6 +424,24 @@ class MainWindow(xbmcgui.WindowXML):
         text = xbmcgui.Dialog().input("搜索哔哩哔哩")
         if text and text.strip():
             self._do_search(text.strip())
+
+    def _live_search_input(self):
+        text = xbmcgui.Dialog().input("搜索直播间")
+        if text and text.strip():
+            self._do_live_search(text.strip())
+
+    def _do_live_search(self, keyword):
+        keyword = (keyword or "").strip()
+        if not keyword:
+            return
+        store.add_search_history(keyword)
+        self._push_view()
+        self.view = {
+            "type": "live_list", "source": "search", "keyword": keyword,
+            "items": [], "page": 0, "has_more": True,
+            "title": "直播搜索：%s" % keyword, "sub": "",
+        }
+        self._fill_initial()
 
     # ------------------------------------------------------------ views
     def _open_view(self, kind, push=True, **params):
@@ -590,6 +632,15 @@ class MainWindow(xbmcgui.WindowXML):
                     view["page"] = pn
                     view["has_more"] = pn < total_pages
                     view["sub"] = "已加载 %d 个" % len(view["items"])
+                elif source == "search":
+                    pn = view.get("page", 0) + 1
+                    raw, has_more, num = client.search_live_room(view.get("keyword") or "", pn, 20)
+                    norm = [ui_common.live_from_room(x) for x in raw]
+                    view["items"].extend([x for x in norm if x.get("roomid")])
+                    view["page"] = pn
+                    view["has_more"] = has_more
+                    view["sub"] = "已加载 %d 个直播间 · 共约 %s 个" % (
+                        len(view["items"]), util.format_count(num))
                 else:
                     pn = view.get("page", 0) + 1
                     raw, count = client.live_area_rooms(
@@ -727,12 +778,36 @@ class MainWindow(xbmcgui.WindowXML):
         self._set_label(131, view.get("sub") or "")
 
     def _render_append(self, new_items):
-        # 重绘整个列表并保持原来的选中位置：比直接 addItem 更稳（电视布局下 addItem 后焦点会丢）
+        # 只追加新条目，不 reset/重绘整个列表：避免下滑加载时列表先跳回顶部再跳回底部，
+        # 也让 Kodi 的默认方向键处理从当前相邻项继续向下移动到新加载的行。
+        container = self.getControl(200)
         try:
-            pos = self.getControl(200).getSelectedPosition()
+            pos = container.getSelectedPosition()
         except Exception:
             pos = None
-        self._render(select_index=pos if pos is not None and pos >= 0 else None)
+        view = self.view or {}
+        for v in new_items:
+            try:
+                container.addItem(self._make_item(v))
+            except Exception as e:
+                util.log("append addItem failed: %s" % e, xbmc.LOGWARNING)
+        if (not view.get("has_more") and view.get("items")
+                and view.get("type") in INFINITE_TYPES):
+            try:
+                container.addItem(ui_common.make_end_item())
+            except Exception:
+                pass
+        if pos is not None and pos >= 0:
+            try:
+                container.selectItem(pos)
+            except Exception:
+                pass
+        try:
+            self.setFocus(container)
+        except Exception:
+            pass
+        self._set_label(130, view.get("title") or "")
+        self._set_label(131, view.get("sub") or "")
 
     # ------------------------------------------------------------ item click
     def _on_item_click(self):
@@ -873,6 +948,19 @@ class MainWindow(xbmcgui.WindowXML):
             except Exception:
                 pass
             self._open_view("fav", media_id=media_id, title=title)
+        elif action.startswith("user:"):
+            parts = action.split(":", 2)
+            mid = util.to_int(parts[1] if len(parts) > 1 else 0, 0)
+            name = parts[2] if len(parts) > 2 else ""
+            face = ""
+            try:
+                data = json.loads(data_raw or "{}")
+                name = data.get("name") or name
+                face = data.get("face") or ""
+            except Exception:
+                pass
+            if mid:
+                ui_user.open_user_home(mid, name=name, face=face)
 
     def _login_cookie(self):
         text = xbmcgui.Dialog().input("粘贴 Cookie（SESSDATA=...; bili_jct=...）")
@@ -1007,7 +1095,7 @@ class MainWindow(xbmcgui.WindowXML):
         if key in "123456":
             self._switch_section(SECTIONS[int(key) - 1][0])
         elif key == "s":
-            self._search_input()
+            self._top_search()
         elif key == "r":
             self._refresh_current()
         elif key == "q":

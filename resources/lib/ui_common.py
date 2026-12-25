@@ -226,6 +226,7 @@ def video_from_archive(item):
     progress = util.to_int(item.get("progress"), 0)
     if progress:
         parts.append("看到 %s" % util.format_duration(progress))
+    pubdate = util.to_int(item.get("created") or item.get("pubdate") or item.get("ctime"), 0)
     return {
         "kind": "video",
         "bvid": bvid,
@@ -241,6 +242,7 @@ def video_from_archive(item):
         "duration": duration,
         "play": play,
         "danmaku": danmaku,
+        "pubdate": pubdate,
         "tname": util.clean_text(item.get("tnamev2") or item.get("tname") or ""),
         "desc": util.clean_text(item.get("desc") or item.get("description") or item.get("intro") or ""),
     }
@@ -361,7 +363,8 @@ def live_from_room(item):
     )
     online = util.to_int(item.get("online"), 0)
     area = util.clean_text(
-        item.get("area_name") or item.get("area_name_v2") or item.get("area_v2_name") or ""
+        item.get("area_name") or item.get("area_name_v2") or item.get("area_v2_name")
+        or item.get("cate_name") or ""
     )
     live_status = item.get("live_status")
     parts = []
