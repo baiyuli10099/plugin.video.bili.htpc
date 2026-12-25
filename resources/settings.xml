@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<settings version="1">
+  <section id="plugin.video.bili.htpc">
+    <category id="account" label="账号">
+      <group id="1">
+        <setting id="account_cookie" type="string" label="粘贴 Cookie（备用登录）">
+          <level>0</level><default></default>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="edit" format="string"><heading>粘贴 SESSDATA=...; bili_jct=... 或完整 Cookie 串</heading></control>
+        </setting>
+      </group>
+    </category>
+    <category id="playback" label="播放">
+      <group id="1">
+        <setting id="quality" type="integer" label="默认清晰度">
+          <level>0</level><default>0</default>
+          <constraints>
+            <options>
+              <option label="自动（视频提供的最高清晰度）">0</option>
+              <option label="8K 超高清">127</option>
+              <option label="杜比视界">126</option>
+              <option label="真彩 HDR">125</option>
+              <option label="4K 超清">120</option>
+              <option label="1080P">116</option>
+              <option label="720P">64</option>
+              <option label="480P">32</option>
+              <option label="360P">16</option>
+            </options>
+          </constraints>
+          <control type="spinner" format="string"/>
+        </setting>
+        <setting id="codec" type="integer" label="编码偏好">
+          <level>0</level><default>0</default>
+          <constraints>
+            <options>
+              <option label="H.264 (avc1)">0</option>
+              <option label="HEVC (hvc1)">1</option>
+              <option label="AV1 (av01)">2</option>
+            </options>
+          </constraints>
+          <control type="spinner" format="string"/>
+        </setting>
+        <setting id="prefer_dash" type="boolean" label="优先 DASH（1080P 需要）">
+          <level>0</level><default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="auto_next" type="boolean" label="自动播放下一集">
+          <level>0</level><default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="resume" type="boolean" label="续播">
+          <level>0</level><default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="subtitle" type="boolean" label="弹幕关闭时加载 B 站字幕">
+          <level>0</level><default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="report_history" type="boolean" label="上报观看进度（同步到 B 站观看历史）">
+          <level>0</level><default>true</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
+    <category id="danmaku" label="弹幕">
+      <group id="1">
+        <setting id="danmaku_backend" type="integer" label="弹幕后端">
+          <level>0</level><default>0</default>
+          <constraints>
+            <options>
+              <option label="misaka 弹幕插件（失败自动回退内置）">0</option>
+              <option label="内置 ASS 弹幕">1</option>
+              <option label="关闭">2</option>
+            </options>
+          </constraints>
+          <control type="spinner" format="string"/>
+        </setting>
+        <setting id="danmaku_max" type="integer" label="弹幕密度上限（条）">
+          <level>0</level><default>1000</default>
+          <constraints><minimum>200</minimum><step>100</step><maximum>3000</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+        <setting id="danmaku_font" type="integer" label="内置弹幕字号（%）">
+          <level>1</level><default>100</default>
+          <constraints><minimum>60</minimum><step>10</step><maximum>160</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+        <setting id="danmaku_opacity" type="integer" label="内置弹幕不透明度（%）">
+          <level>1</level><default>85</default>
+          <constraints><minimum>30</minimum><step>5</step><maximum>100</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+        <setting id="danmaku_top" type="boolean" label="显示顶部弹幕">
+          <level>1</level><default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="danmaku_bottom" type="boolean" label="显示底部弹幕">
+          <level>1</level><default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="danmaku_block" type="string" label="关键词屏蔽（逗号或空格分隔）">
+          <level>1</level><default></default>
+          <constraints><allowempty>true</allowempty></constraints>
+          <control type="edit" format="string"><heading>关键词屏蔽</heading></control>
+        </setting>
+      </group>
+    </category>
+    <category id="interface" label="界面">
+      <group id="1">
+        <setting id="ui_mode" type="integer" label="界面模式">
+          <level>0</level><default>0</default>
+          <constraints>
+            <options>
+              <option label="自动（按输入设备切换）">0</option>
+              <option label="电视（遥控器）">1</option>
+              <option label="桌面（键鼠）">2</option>
+            </options>
+          </constraints>
+          <control type="spinner" format="string"/>
+        </setting>
+        <setting id="page_size" type="integer" label="每页条数">
+          <level>0</level><default>20</default>
+          <constraints><minimum>10</minimum><step>5</step><maximum>50</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+      </group>
+    </category>
+    <category id="network" label="网络">
+      <group id="1">
+        <setting id="timeout" type="integer" label="请求超时（秒）">
+          <level>0</level><default>15</default>
+          <constraints><minimum>5</minimum><step>5</step><maximum>40</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+        <setting id="retries" type="integer" label="失败重试次数">
+          <level>0</level><default>1</default>
+          <constraints><minimum>0</minimum><step>1</step><maximum>3</maximum></constraints>
+          <control type="slider" format="integer"><popup>false</popup></control>
+        </setting>
+        <setting id="mpd_port" type="integer" label="本地 MPD 服务端口">
+          <level>1</level><default>54321</default>
+          <constraints><minimum>1024</minimum><step>1</step><maximum>65535</maximum></constraints>
+          <control type="edit" format="integer"><heading>本地 MPD 服务端口</heading></control>
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>

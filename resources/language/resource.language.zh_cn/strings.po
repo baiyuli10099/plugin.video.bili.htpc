@@ -1,0 +1,20 @@
+# Kodi Media Center language file
+msgid ""
+msgstr ""
+"Project-Id-Version: plugin.video.bili.htpc\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: zh_CN\n"
+
+msgctxt "#30000"
+msgid "哔哩哔哩"
+msgstr ""
+
+msgctxt "#30001"
+msgid "哔哩哔哩 Kodi 客户端"
+msgstr ""
+
+msgctxt "#30002"
+msgid "哔哩哔哩（bilibili）的非官方 Kodi 视频客户端。"
+msgstr ""

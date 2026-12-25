@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol always="true">103</defaultcontrol>
+    <controls>
+        <control type="image">
+            <left>0</left><top>0</top><width>1920</width><height>1080</height>
+            <texture colordiffuse="FF0F0F16">white.png</texture>
+        </control>
+
+        <control type="image" id="110">
+            <left>60</left><top>70</top><width>300</width><height>400</height>
+            <aspectratio>keep</aspectratio>
+            <texture></texture>
+        </control>
+
+        <control type="label" id="130">
+            <left>400</left><top>56</top><width>1460</width><height>92</height>
+            <font>font30_title</font><align>left</align><aligny>top</aligny><wrapmultiline>true</wrapmultiline>
+            <textcolor>FFFFFFFF</textcolor><label></label>
+        </control>
+        <control type="label" id="131">
+            <left>400</left><top>152</top><width>1460</width><height>44</height>
+            <font>font14</font><aligny>center</aligny>
+            <textcolor>FFAAAAAA</textcolor><label></label>
+        </control>
+        <control type="textbox" id="132">
+            <left>400</left><top>202</top><width>1460</width><height>180</height>
+            <font>font13</font>
+            <textcolor>FFCCCCCC</textcolor>
+        </control>
+
+        <control type="button" id="201">
+            <left>400</left><top>400</top><width>220</width><height>64</height>
+            <label>播放</label><font>font23_narrow</font><align>center</align><aligny>center</aligny>
+            <textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor>
+            <texturefocus colordiffuse="FF3A7BD5">white.png</texturefocus>
+            <texturenofocus colordiffuse="FF23232B">white.png</texturenofocus>
+            <onup>103</onup><ondown>103</ondown><onleft>201</onleft><onright>202</onright>
+        </control>
+        <control type="button" id="202">
+            <left>632</left><top>400</top><width>260</width><height>64</height>
+            <label>清晰度</label><font>font23_narrow</font><align>center</align><aligny>center</aligny>
+            <textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor>
+            <texturefocus colordiffuse="FF3A7BD5">white.png</texturefocus>
+            <texturenofocus colordiffuse="FF23232B">white.png</texturenofocus>
+            <onup>103</onup><ondown>103</ondown><onleft>201</onleft><onright>203</onright>
+        </control>
+        <control type="button" id="203">
+            <left>904</left><top>400</top><width>240</width><height>64</height>
+            <label>编码</label><font>font23_narrow</font><align>center</align><aligny>center</aligny>
+            <textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor>
+            <texturefocus colordiffuse="FF3A7BD5">white.png</texturefocus>
+            <texturenofocus colordiffuse="FF23232B">white.png</texturenofocus>
+            <onup>103</onup><ondown>103</ondown><onleft>202</onleft><onright>204</onright>
+        </control>
+        <control type="button" id="204">
+            <left>1156</left><top>400</top><width>300</width><height>64</height>
+            <label>弹幕</label><font>font23_narrow</font><align>center</align><aligny>center</aligny>
+            <textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor>
+            <texturefocus colordiffuse="FF3A7BD5">white.png</texturefocus>
+            <texturenofocus colordiffuse="FF23232B">white.png</texturenofocus>
+            <onup>103</onup><ondown>103</ondown><onleft>203</onleft><onright>205</onright>
+        </control>
+        <control type="button" id="205">
+            <left>1468</left><top>400</top><width>190</width><height>64</height>
+            <label>字幕</label><font>font23_narrow</font><align>center</align><aligny>center</aligny>
+            <textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor>
+            <texturefocus colordiffuse="FF3A7BD5">white.png</texturefocus>
+            <texturenofocus colordiffuse="FF23232B">white.png</texturenofocus>
+            <onup>103</onup><ondown>103</ondown><onleft>204</onleft><onright>206</onright>
+        </control>
+        <control type="button" id="206">
+            <left>1670</left><top>400</top><width>190</width><height>64</height>
+            <label>相关推荐</label><font>font23_narrow</font><align>center</align><aligny>center</aligny>
+            <textcolor>FFFFFFFF</textcolor><focusedcolor>FFFFFFFF</focusedcolor>
+            <texturefocus colordiffuse="FF3A7BD5">white.png</texturefocus>
+            <texturenofocus colordiffuse="FF23232B">white.png</texturenofocus>
+            <onup>103</onup><ondown>103</ondown><onleft>205</onleft><onright>206</onright>
+        </control>
+
+        <control type="label" id="140">
+            <left>60</left><top>500</top><width>600</width><height>40</height>
+            <font>font23_narrow</font><aligny>center</aligny>
+            <textcolor>FFFFFFFF</textcolor><label>选集</label>
+        </control>
+
+        <control type="panel" id="103">
+            <left>60</left><top>552</top><width>1800</width><height>430</height>
+            <orientation>vertical</orientation>
+            <scrolltime>200</scrolltime>
+            <onup>201</onup>
+            <itemlayout height="132" width="288">
+                <control type="group">
+                    <control type="label">
+                        <left>12</left><top>8</top><width>264</width><height>76</height>
+                        <font>font23_narrow</font><align>left</align><aligny>top</aligny><wrapmultiline>true</wrapmultiline>
+                        <textcolor>FFDDDDDD</textcolor><label>$INFO[ListItem.Label]</label>
+                    </control>
+                    <control type="label">
+                        <left>12</left><top>88</top><width>264</width><height>32</height>
+                        <font>font20_title</font><aligny>top</aligny>
+                        <textcolor>FF999999</textcolor><label>$INFO[ListItem.Label2]</label>
+                    </control>
+                </control>
+            </itemlayout>
+            <focusedlayout height="132" width="288">
+                <control type="group">
+                    <control type="image">
+                        <left>0</left><top>0</top><width>288</width><height>128</height>
+                        <texture colordiffuse="FF2A6FD6">white.png</texture>
+                    </control>
+                    <control type="label">
+                        <left>12</left><top>8</top><width>264</width><height>76</height>
+                        <font>font23_narrow</font><align>left</align><aligny>top</aligny><wrapmultiline>true</wrapmultiline>
+                        <textcolor>FFFFFFFF</textcolor><label>$INFO[ListItem.Label]</label>
+                    </control>
+                    <control type="label">
+                        <left>12</left><top>88</top><width>264</width><height>32</height>
+                        <font>font20_title</font><aligny>top</aligny>
+                        <textcolor>FFE0E0E0</textcolor><label>$INFO[ListItem.Label2]</label>
+                    </control>
+                </control>
+            </focusedlayout>
+        </control>
+
+        <control type="label" id="120">
+            <left>60</left><top>992</top><width>1800</width><height>44</height>
+            <font>font14</font><align>center</align><aligny>center</aligny>
+            <textcolor>FFAAAAAA</textcolor><label></label>
+        </control>
+    </controls>
+</window>
